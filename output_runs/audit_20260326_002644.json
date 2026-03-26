@@ -1,0 +1,16 @@
+{
+  "run_id": "20260326_002644",
+  "documents_analyzed": "- Drilling Process Control PCD2607.pdf (process_spec, PCD2607, Rev A)\n- Fastener Torque Chart BTC211.pdf (torque_chart, BTC211, Rev None)\n- Machining Process Control PCD3114.pdf (process_spec, PCD3114, Rev B)\n- STRESS RELIEF SPEC SR2611.pdf (stress_spec, SR2611, Rev B)\n- Stringer Assembly - Drawings.pdf (drawing, DWG-TI-STR-101-REVA, Rev AAA)\n- Stringer Assembly - Work Order.pdf (drawing, 202411081101, Rev None)",
+  "consolidated_register": "null",
+  "individual_findings": {
+    "1": "null",
+    "2": "null",
+    "3": "null",
+    "4": "null",
+    "5": "null",
+    "6": "null",
+    "7": "null",
+    "8": "null"
+  },
+  "generated_at": "2026-03-26T00:26:44.202110"
+}

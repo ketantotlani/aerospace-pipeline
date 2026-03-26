@@ -1,0 +1,5 @@
+config.local.json
+gcp_credentials.json
+.env
+__pycache__/
+*.pyc

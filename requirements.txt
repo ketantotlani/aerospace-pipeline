@@ -1,0 +1,9 @@
+openai>=1.30.0
+pdfplumber>=0.10.0
+pdf2image>=1.17.0
+google-generativeai>=0.5.0
+google-cloud-documentai>=2.20.0
+pymupdf>=1.23.0
+pillow>=10.0.0
+
+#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
