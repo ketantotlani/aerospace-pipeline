@@ -23,14 +23,13 @@ with open(LOCAL_CONFIG_PATH, "r", encoding="utf-8") as f:
 # =============================================================
 
 VISION_MODEL = "gpt-4o"
-AUDIT_MODEL = "gpt-4o"
+AUDIT_MODEL  = "gpt-4o"
 
 # =============================================================
 # API KEYS
 # =============================================================
 
 OPENAI_API_KEY = _cfg.get("OPENAI_API_KEY", "")
-
 if not OPENAI_API_KEY:
     raise ValueError("OPENAI_API_KEY is missing in config.local.json")
 
@@ -38,29 +37,35 @@ if not OPENAI_API_KEY:
 # GOOGLE DOCUMENT AI
 # =============================================================
 
-DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "5223cf070da7558a")
-GCP_PROJECT = _cfg.get("GCP_PROJECT", "hip-arcadia-491300-j3")
-GCP_LOCATION = _cfg.get("GCP_LOCATION", "us")
+DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
+GCP_PROJECT     = _cfg.get("GCP_PROJECT", "")
+GCP_LOCATION    = _cfg.get("GCP_LOCATION", "us")
 GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
 
-if not GCP_CREDENTIALS:
-    raise ValueError("GCP_CREDENTIALS is missing in config.local.json")
+if not DOCAI_PROCESSOR:
+    raise ValueError("DOCAI_PROCESSOR is missing in config.local.json")
+if not GCP_PROJECT:
+    raise ValueError("GCP_PROJECT is missing in config.local.json")
 
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = GCP_CREDENTIALS
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.abspath(GCP_CREDENTIALS)
 
 # =============================================================
 # FILE ROUTING
 # =============================================================
 
 DOC_TYPE_KEYWORDS = {
-    "drawing": ["drawing", "drawings", "dwg", "stringer ass", "assembly drawing"],
-    "work_order": ["work order", "work item", "router"],
-    "process_spec": ["process control", "pcd", "machining", "drilling", "specification"],
-    "torque_chart": ["torque", "btc", "bolt chart", "fastener chart"],
-    "stress_spec": ["stress relief", "heat treatment", "sr2"],
-    "inspection": ["inspection spec", "is2"],
+    "drawing":       ["drawing", "drawings", "dwg", "stringer ass", "assembly drawing"],
+    "work_order":    ["work order", "work item", "router"],
+    "process_spec":  ["process control", "pcd", "machining", "drilling", "specification"],
+    "torque_chart":  ["torque", "btc", "bolt chart", "fastener chart"],
+    "stress_spec":   ["stress relief", "heat treatment", "sr2"],
+    "inspection":    ["inspection spec", "is2"],
     "cleaning_spec": ["cleaning", "cs1"],
 }
 
+# =============================================================
+# OUTPUT
+# =============================================================
+
 OUTPUT_DIR = "./output_runs"
-DB_PATH = "./doc_audit.db"
+DB_PATH    = "./doc_audit.db"
