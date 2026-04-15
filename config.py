@@ -19,33 +19,57 @@ with open(LOCAL_CONFIG_PATH, "r", encoding="utf-8") as f:
     _cfg = json.load(f)
 
 # =============================================================
+# AUDIT PROVIDER — env var takes priority over config.local.json
+# =============================================================
+
+AUDIT_PROVIDER = os.environ.get(
+    "AUDIT_PROVIDER",
+    _cfg.get("AUDIT_PROVIDER", "vertex")
+)
+
+# =============================================================
 # AI MODELS
 # =============================================================
 
-VISION_MODEL = "gpt-4o"
-AUDIT_MODEL  = "gpt-4o"
+VISION_MODEL = "gpt-4o"    # always GPT-4o for drawing vision extraction
+
+if AUDIT_PROVIDER == "vertex":
+    AUDIT_MODEL = "gemini-2.5-flash"
+elif AUDIT_PROVIDER == "claude":
+    AUDIT_MODEL = "claude-sonnet-4-6"   # Claude on Vertex AI
+else:
+    AUDIT_MODEL = "gpt-4o"              # openai
 
 # =============================================================
 # API KEYS
 # =============================================================
 
 OPENAI_API_KEY = _cfg.get("OPENAI_API_KEY", "")
+
+# OpenAI always needed for vision — regardless of audit provider
 if not OPENAI_API_KEY:
-    raise ValueError("OPENAI_API_KEY is missing in config.local.json")
+    raise ValueError(
+        "OPENAI_API_KEY is missing in config.local.json — "
+        "needed for drawing vision extraction"
+    )
 
 # =============================================================
-# GOOGLE DOCUMENT AI
+# GOOGLE VERTEX AI + DOCUMENT AI
 # =============================================================
 
-DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
 GCP_PROJECT     = _cfg.get("GCP_PROJECT", "")
-GCP_LOCATION    = _cfg.get("GCP_LOCATION", "us")
+GCP_LOCATION    = _cfg.get("GCP_LOCATION", "us-central1")
+CLAUDE_LOCATION = _cfg.get("CLAUDE_LOCATION", "us-east5")  # Claude on Vertex needs us-east5
+DOCAI_LOCATION  = _cfg.get("DOCAI_LOCATION", "us")
 GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
+DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
 
-if not DOCAI_PROCESSOR:
-    raise ValueError("DOCAI_PROCESSOR is missing in config.local.json")
 if not GCP_PROJECT:
     raise ValueError("GCP_PROJECT is missing in config.local.json")
+if not DOCAI_PROCESSOR:
+    raise ValueError("DOCAI_PROCESSOR is missing in config.local.json")
+if not GCP_CREDENTIALS:
+    raise ValueError("GCP_CREDENTIALS is missing in config.local.json")
 
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.abspath(GCP_CREDENTIALS)
 

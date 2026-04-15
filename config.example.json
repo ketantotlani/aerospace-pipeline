@@ -1,0 +1,9 @@
+{
+  "AUDIT_PROVIDER": "openai",
+  "OPENAI_API_KEY": "sk-your-openai-key-here",
+  "GCP_PROJECT": "your-gcp-project-id",
+  "GCP_LOCATION": "us-central1",
+  "DOCAI_LOCATION": "us",
+  "GCP_CREDENTIALS": "./gcp_credentials.json",
+  "DOCAI_PROCESSOR": "your-docai-processor-id"
+}

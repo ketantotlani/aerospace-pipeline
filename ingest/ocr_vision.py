@@ -1,10 +1,7 @@
 import base64
 import json
-from pathlib import Path
-from openai import OpenAI
-from config import OPENAI_API_KEY, VISION_MODEL
-
-client = OpenAI(api_key=OPENAI_API_KEY)
+import io
+import os
 
 DRAWING_EXTRACTION_PROMPT = """You are analyzing a manufacturing engineering drawing.
 Extract ALL of the following with exact fidelity.
@@ -21,22 +18,21 @@ Extract ALL of the following with exact fidelity.
 
 4. HOLE / FEATURE CALLOUTS (from the drawing field, not notes)
    - Every dimension callout: quantity, type, size, tolerance
-   - Format: {"qty": 10, "type": "hole", "size": "∅20", "tolerance": "±0.05", "location": "bottom row"}
+   - Format: {"qty": 10, "type": "hole", "size": "20", "tolerance": "0.05", "location": "bottom row"}
    - Include ALL hole rows/groups separately
 
 5. FASTENER CALLOUTS
    - Every fastener shown: size, quantity, location (top row / bottom row / specific position)
 
 6. MATERIAL / PART INFO
-   - Material spec, part number, any sub-assembly info
+   - Material spec, part number, any sub-assembly info from ALL sheets
 
 7. CROSS-REFERENCE FLAGS
-   - Any mismatch you can directly observe between what's shown visually
-     and what's written in the notes
-   - e.g. "Note 9 says M20 fasteners at bottom row — drawing shows 10×∅20 holes at bottom row: consistent"
-   - e.g. "Work order lists M20×7 sets — drawing shows 10×∅20 holes: quantity mismatch"
+   - Any mismatch you can directly observe between what is shown visually and what is written in the notes
+   - e.g. hole count in drawing field vs fastener count in notes
+   - e.g. material on one sheet vs another sheet
 
-Return as JSON:
+Return ONLY valid JSON with no markdown fences:
 {
   "doc_id": "",
   "title": "",
@@ -47,69 +43,74 @@ Return as JSON:
   "drawing_notes": [{"note_num": 1, "text": "..."}],
   "referenced_docs": ["PCD2607", "SR2611 REV A"],
   "hole_callouts": [
-    {"qty": 10, "type": "hole", "size": "∅20", "tolerance": "±0.05", "row": "bottom"},
-    {"qty": 6,  "type": "hole", "size": "∅30", "tolerance": "±0.08", "row": "top"}
+    {"qty": 10, "type": "hole", "size": "20", "tolerance": "0.05", "row": "bottom"},
+    {"qty": 6,  "type": "hole", "size": "30", "tolerance": "0.08", "row": "top"}
   ],
   "fasteners": [
-    {"size": "M20", "qty": "unspecified in drawing field", "note_ref": "Note 9"},
-    {"size": "M30", "qty": "unspecified in drawing field", "note_ref": "Note 10"}
+    {"size": "M20", "qty": "unspecified", "note_ref": "Note 9"},
+    {"size": "M30", "qty": "unspecified", "note_ref": "Note 10"}
   ],
-  "cross_reference_flags": [
-    "Note 9 specifies M20 at bottom row, drawing shows 10×∅20 holes at bottom row",
-    "Note 10 specifies M30 at top row, drawing shows 6×∅30 holes at top row"
-  ]
+  "cross_reference_flags": []
 }"""
 
-def pdf_to_base64_images(pdf_path: str) -> list[str]:
-    import fitz  # pymupdf
-    import io
-    doc = fitz.open(pdf_path)
+def pdf_to_base64_images(pdf_path: str) -> list:
+    import fitz
+    doc    = fitz.open(pdf_path)
     encoded = []
     for page in doc:
-        pix = page.get_pixmap(dpi=200)
+        pix       = page.get_pixmap(dpi=200)
         img_bytes = pix.tobytes("png")
         encoded.append(base64.b64encode(img_bytes).decode("utf-8"))
     return encoded
 
 def extract_with_vision(pdf_path: str, doc_type: str) -> dict:
-    """Send each page to GPT-4o vision and return merged extraction."""
-    images = pdf_to_base64_images(pdf_path)
-    prompt = DRAWING_EXTRACTION_PROMPT if doc_type == "drawing" else SPEC_EXTRACTION_PROMPT
+    from openai import OpenAI
+    from config import OPENAI_API_KEY, VISION_MODEL
 
-    all_notes = []
-    all_refs = []
-    merged = {}
+    client = OpenAI(api_key=OPENAI_API_KEY)
+    images = pdf_to_base64_images(pdf_path)
+
+    all_notes  = []
+    all_refs   = []
+    all_holes  = []
+    all_flags  = []
+    merged     = {}
 
     for i, img_b64 in enumerate(images):
-        response = client.chat.completions.create(
-            model=VISION_MODEL,
-            messages=[{
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": f"{prompt}\n\nThis is page {i+1} of {len(images)}."},
-                    {"type": "image_url", "image_url": {
-                        "url": f"data:image/png;base64,{img_b64}",
-                        "detail": "high"
-                    }}
-                ]
-            }],
-            max_tokens=2000,
-            response_format={"type": "json_object"}
+        prompt = (
+            f"{DRAWING_EXTRACTION_PROMPT}\n\n"
+            f"This is page {i+1} of {len(images)}."
         )
         try:
+            response = client.chat.completions.create(
+                model=VISION_MODEL,
+                messages=[{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {
+                            "url": f"data:image/png;base64,{img_b64}",
+                            "detail": "high"
+                        }}
+                    ]
+                }],
+                max_tokens=4096,
+                response_format={"type": "json_object"}
+            )
             page_data = json.loads(response.choices[0].message.content)
-        except Exception:
+        except json.JSONDecodeError:
             page_data = {"raw_text": response.choices[0].message.content}
+        except Exception as e:
+            print(f"[Vision] Page {i+1} error: {e}")
+            page_data = {}
 
-        # Merge across pages
         if i == 0:
             merged = page_data
         else:
-            # Append notes and refs from subsequent pages
-            if "drawing_notes" in page_data:
-                all_notes.extend(page_data.get("drawing_notes", []))
-            if "referenced_docs" in page_data:
-                all_refs.extend(page_data.get("referenced_docs", []))
+            all_notes.extend(page_data.get("drawing_notes", []))
+            all_refs.extend(page_data.get("referenced_docs", []))
+            all_holes.extend(page_data.get("hole_callouts", []))
+            all_flags.extend(page_data.get("cross_reference_flags", []))
 
     if all_notes:
         merged.setdefault("drawing_notes", [])
@@ -117,6 +118,14 @@ def extract_with_vision(pdf_path: str, doc_type: str) -> dict:
     if all_refs:
         merged.setdefault("referenced_docs", [])
         existing = set(merged["referenced_docs"])
-        merged["referenced_docs"].extend([r for r in all_refs if r not in existing])
+        merged["referenced_docs"].extend(
+            [r for r in all_refs if r not in existing]
+        )
+    if all_holes:
+        merged.setdefault("hole_callouts", [])
+        merged["hole_callouts"].extend(all_holes)
+    if all_flags:
+        merged.setdefault("cross_reference_flags", [])
+        merged["cross_reference_flags"].extend(all_flags)
 
     return merged
