@@ -83,7 +83,7 @@ GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
 FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
 
 GCP_CREDENTIAL_CANDIDATES = [
-    Path("/secrets/gcp_credentials.json"),  # Cloud Run secret mount
+    Path("/gcp/gcp_credentials.json"),      # Cloud Run secret mount
     Path(GCP_CREDENTIALS),                  # config value / local path
     BASE_DIR / "gcp_credentials.json",      # local fallback
 ]
