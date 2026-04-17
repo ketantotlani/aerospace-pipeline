@@ -1,0 +1,240 @@
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.w{padding:1.5rem;font-family:system-ui,sans-serif;font-size:13px;color:#1a1a1a;max-width:900px}
+h1{font-size:18px;font-weight:600;margin-bottom:.2rem}
+h2{font-size:14px;font-weight:600;margin:1.5rem 0 .5rem}
+h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#888;margin:1.8rem 0 .5rem}
+.sub{font-size:12px;color:#666;margin-bottom:1rem}
+.hr{height:.5px;background:#e5e5e5;margin:1.5rem 0}
+.layer{border:.5px solid #e5e5e5;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.lh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f9f9f8;border-bottom:.5px solid #e5e5e5}
+.badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.ltitle{font-size:12px;font-weight:600}
+.lsub{font-size:11px;color:#888;margin-left:auto}
+.srow{display:flex;border-bottom:.5px solid #e5e5e5}
+.srow:last-child{border-bottom:none}
+.sn{font-size:11px;font-weight:600;padding:8px 12px;width:155px;min-width:155px;border-right:.5px solid #e5e5e5}
+.sd{font-size:11px;color:#555;padding:8px 12px;flex:1;line-height:1.45}
+.sr{font-size:10px;color:#999;padding:8px 12px;width:130px;min-width:130px;border-left:.5px solid #e5e5e5}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.card{border:.5px solid #e5e5e5;border-radius:8px;padding:10px 12px}
+.ct{font-size:11px;font-weight:600;margin-bottom:5px}
+.ci{font-size:10px;color:#666;padding:2px 0;border-bottom:.5px solid #f0f0f0;line-height:1.4}
+.ci:last-child{border-bottom:none}
+.fc{border:.5px solid #e5e5e5;border-radius:8px;padding:10px 12px;margin-bottom:6px;background:#f9f9f8}
+.ft{font-size:11px;font-weight:600;margin-bottom:3px}
+.fd{font-size:11px;color:#666;line-height:1.45}
+.ec{border:.5px solid #e5e5e5;border-radius:8px;padding:10px 12px}
+.et{font-size:10px;font-weight:600;padding:2px 6px;border-radius:20px;display:inline-block;margin-bottom:4px}
+.etitle{font-size:11px;font-weight:600;margin-bottom:3px}
+.edesc{font-size:10px;color:#666;line-height:1.45}
+.tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.tbl th{font-size:10px;font-weight:600;color:#888;text-align:left;padding:5px 10px;border-bottom:.5px solid #e5e5e5;background:#f9f9f8}
+.tbl td{padding:6px 10px;border-bottom:.5px solid #e5e5e5;color:#555}
+.tbl td:first-child{font-weight:600;color:#1a1a1a}
+.tbl tr:last-child td{border-bottom:none;font-weight:700;color:#1a1a1a}
+.bb{background:#dbeafe;color:#1e40af}
+.bt{background:#d1fae5;color:#065f46}
+.ba{background:#fef3c7;color:#92400e}
+.bc{background:#fee2e2;color:#991b1b}
+.bp{background:#ede9fe;color:#5b21b6}
+.bg{background:#dcfce7;color:#166534}
+.bgr{background:#f3f4f6;color:#374151}
+</style>
+<div class="w">
+<h1>Centumake — AWS + Bedrock architecture</h1>
+<p class="sub">Full system · Knowledge Base prompt replacement · Frontend screens · Product enhancements · Cost estimate</p>
+<div class="hr"></div>
+<h3>Diagram 1 — Full AWS system architecture</h3>
+<div class="layer">
+  <div class="lh"><span class="badge bb">Frontend</span><span class="ltitle">AWS Amplify</span><span class="lsub">Replaces Vercel</span></div>
+  <div class="srow"><div class="sn">Amplify Hosting</div><div class="sd">React/Next.js — GitHub CI/CD — CloudFront CDN — custom domain — env vars</div><div class="sr">Replaces Vercel</div></div>
+  <div class="srow"><div class="sn">Amplify Auth</div><div class="sd">Cognito user pools — org isolation — MFA — JWT tokens — social login</div><div class="sr">Replaces manual JWT</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge bt">API layer</span><span class="ltitle">API Gateway + Lambda</span><span class="lsub">Serverless — scales to zero — Cognito auth built in</span></div>
+  <div class="srow"><div class="sn">POST /audit</div><div class="sd">Accept PDFs via S3 presigned URL — create job in DynamoDB — enqueue to SQS — return run_id immediately</div><div class="sr">Replaces FastAPI submit</div></div>
+  <div class="srow"><div class="sn">GET /audit/:id</div><div class="sd">Poll DynamoDB — return issues JSON with severity counts when complete</div><div class="sr">Replaces FastAPI poll</div></div>
+  <div class="srow"><div class="sn">GET /audits</div><div class="sd">List recent runs per org — paginated — filterable by status/severity/date</div><div class="sr">Replaces /audits list</div></div>
+  <div class="srow"><div class="sn">Cognito JWT auth</div><div class="sd">Every request validated at API Gateway — org-scoped — no cross-tenant leaks</div><div class="sr">New addition</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge bp">Queue + storage</span><span class="ltitle">SQS + S3</span><span class="lsub">Decoupled — retry on failure — no lost jobs</span></div>
+  <div class="srow"><div class="sn">SQS FIFO queue</div><div class="sd">Audit jobs queued — if Fargate crashes job stays in queue — auto-retry 3x — dead letter queue</div><div class="sr">Replaces bg task</div></div>
+  <div class="srow"><div class="sn">S3 uploads</div><div class="sd">PDF storage per org — presigned URLs for direct browser upload — versioned — 90 day lifecycle</div><div class="sr">Replaces /tmp</div></div>
+  <div class="srow"><div class="sn">S3 results</div><div class="sd">Raw audit JSON + markdown per run — exportable — audit trail preservation</div><div class="sr">Replaces output_runs/</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge bc">Compute</span><span class="ltitle">ECS Fargate + ECR + CodePipeline</span><span class="lsub">Python pipeline as container — 15 min timeout — scales to zero</span></div>
+  <div class="srow"><div class="sn">Fargate task</div><div class="sd">Same pipeline code — Dockerfile unchanged — triggered by SQS consumer — spins up per job — no idle cost</div><div class="sr">Replaces Cloud Run</div></div>
+  <div class="srow"><div class="sn">ECR registry</div><div class="sd">Docker image stored here — immutable image tags — CodePipeline pushes on main branch commit</div><div class="sr">Replaces GCR</div></div>
+  <div class="srow"><div class="sn">CodePipeline</div><div class="sd">GitHub push → build → ECR → Fargate task definition update — full CI/CD</div><div class="sr">Replaces Cloud Build</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge ba">AI layer</span><span class="ltitle">Textract + Bedrock Claude 3.5 Sonnet + Knowledge Base</span><span class="lsub">AWS-native IAM auth — no service accounts — no quota requests</span></div>
+  <div class="srow"><div class="sn">Amazon Textract</div><div class="sd">OCR all PDFs — extracts tables, forms, key-value pairs — better than Document AI on structured tables</div><div class="sr">Replaces Document AI</div></div>
+  <div class="srow"><div class="sn">Bedrock Claude 3.5</div><div class="sd">All 9 detection agents + consolidation — 200k context — no quota increase requests needed</div><div class="sr">Replaces Vertex Gemini</div></div>
+  <div class="srow"><div class="sn">Bedrock KB</div><div class="sd">Agent prompts stored as documents — RAG retrieval at runtime — edit without code deploy</div><div class="sr">Replaces prompts.py</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge bg">Data layer</span><span class="ltitle">DynamoDB + RDS PostgreSQL</span><span class="lsub">Fast job polling + relational org/user/contract data</span></div>
+  <div class="srow"><div class="sn">DynamoDB</div><div class="sd">Job status, issues array, severity counts, metadata — single-digit ms reads for polling</div><div class="sr">Replaces SQLite</div></div>
+  <div class="srow"><div class="sn">RDS PostgreSQL</div><div class="sd">Users, orgs, contracts, audit history, issue tracking — multi-tenant relational model</div><div class="sr">New addition</div></div>
+</div>
+<div class="layer">
+  <div class="lh"><span class="badge bgr">Ops + security</span><span class="ltitle">CloudWatch · WAF · Secrets Manager · EventBridge · SNS · SES</span></div>
+  <div class="srow"><div class="sn">CloudWatch</div><div class="sd">Logs from Fargate/Lambda/API GW — metrics dashboards — cost alarms — Bedrock usage tracking</div><div class="sr">Replaces console.log</div></div>
+  <div class="srow"><div class="sn">Secrets Manager</div><div class="sd">API keys, DB creds — auto-rotated — no config.local.json on any server</div><div class="sr">Replaces Secret Mgr</div></div>
+  <div class="srow"><div class="sn">WAF + Shield</div><div class="sd">API Gateway protection — rate limiting per IP — DDoS — SQLi and XSS blocking</div><div class="sr">New addition</div></div>
+  <div class="srow"><div class="sn">EventBridge</div><div class="sd">Scheduled re-audits on cron — trigger on S3 upload — webhook to customer ERP/PLM</div><div class="sr">New addition</div></div>
+  <div class="srow"><div class="sn">SNS + SES</div><div class="sd">Email on audit complete/failed — critical issue alerts — team notifications — digest reports</div><div class="sr">New addition</div></div>
+</div>
+<div class="hr"></div>
+<h3>Diagram 2 — Bedrock Knowledge Base replacing prompts.py</h3>
+<div class="g2">
+  <div class="card">
+    <div class="ct">Agent instruction documents</div>
+    <div class="ci">agent_1_completeness.md — doc package check</div>
+    <div class="ci">agent_2_missing_reqs.md — requirement gaps</div>
+    <div class="ci">agent_3_conflicts.md — cross-doc conflicts</div>
+    <div class="ci">agent_4_parameters.md — parameter validation</div>
+    <div class="ci">agent_5_misinterpretation.md — ambiguity</div>
+    <div class="ci">agent_6_non_executables.md — work order gaps</div>
+    <div class="ci">agent_7_export_control.md — ITAR/EAR</div>
+    <div class="ci">agent_8_quality.md — AS9100 compliance</div>
+    <div class="ci">agent_9_additive_mfg.md — AM-specific</div>
+    <div class="ci">consolidation_agent.md — merge + dedupe</div>
+  </div>
+  <div class="card">
+    <div class="ct">Industry standards corpus</div>
+    <div class="ci">AS9100 Rev D — full clause text</div>
+    <div class="ci">NADCAP audit criteria — AC7102, AC7004</div>
+    <div class="ci">ITAR/EAR category tables — USML/CCL</div>
+    <div class="ci">ASME B46.1 — surface finish standards</div>
+    <div class="ci">ASTM F3001 — Ti-6Al-4V ELI for AM</div>
+    <div class="ci">ISO 2768 — general tolerance tables</div>
+    <div class="ci">DFARS 252.204-7012 — cybersecurity</div>
+    <div class="ci">AWS D17.1 — aerospace welding</div>
+    <div class="ci">MIL-STD-130 — part marking</div>
+    <div class="ci">MIL-STD-31000 — TDP requirements</div>
+  </div>
+  <div class="card">
+    <div class="ct">Per-customer KB (isolated per org)</div>
+    <div class="ci">Customer-specific quality requirements</div>
+    <div class="ci">Approved specification versions</div>
+    <div class="ci">Past resolved findings history</div>
+    <div class="ci">Custom detection criteria</div>
+    <div class="ci">Approved supplier list</div>
+    <div class="ci">Internal quality manual clauses</div>
+    <div class="ci">Historical false positive log</div>
+    <div class="ci">Customer drawing template standards</div>
+  </div>
+  <div class="card">
+    <div class="ct">Example findings library</div>
+    <div class="ci">High-quality finding examples (gold)</div>
+    <div class="ci">Vague/poor finding examples (avoid)</div>
+    <div class="ci">Confirmed false positive examples</div>
+    <div class="ci">Edge case resolutions + rationale</div>
+    <div class="ci">Cross-agent duplicate patterns</div>
+    <div class="ci">Severity calibration reference cases</div>
+    <div class="ci">AM-specific finding examples</div>
+  </div>
+</div>
+<div class="fc"><div class="ft">Runtime RAG flow — replacing hardcoded prompts</div><div class="fd">Agent type + doc context → KB semantic search → relevant instruction chunks + applicable standards + customer rules retrieved → injected into dynamic prompt → Bedrock Claude reasons with full enriched context</div></div>
+<div class="fc"><div class="ft">Update prompts without code deploy</div><div class="fd">Edit agent_3_conflicts.md in S3 → Bedrock KB reindexes within minutes → next audit run picks up new instructions. No git commit, no Docker rebuild, no redeploy. Non-technical users can tune agent behavior.</div></div>
+<div class="fc"><div class="ft">Per-customer knowledge isolation — the product moat</div><div class="fd">Boeing KB contains Boeing-specific specs, past Boeing findings, Boeing-approved revisions. Each org's audits get richer and more accurate over time. Competitors cannot replicate years of accumulated customer-specific knowledge.</div></div>
+<div class="hr"></div>
+<h3>Diagram 3 — Frontend screens (React/Next.js on Amplify)</h3>
+<div class="g2">
+  <div class="card">
+    <div class="ct">Contract review (current — enhance)</div>
+    <div class="ci">Document upload with category tagging</div>
+    <div class="ci">Fast vs deep thinking — maps to prompts=core vs all</div>
+    <div class="ci">Real-time agent progress indicators</div>
+    <div class="ci">Issue list — severity + category badges — sortable</div>
+    <div class="ci">PDF viewer with issue text highlighted</div>
+    <div class="ci">AI recommendation panel — one-click apply</div>
+    <div class="ci">Issue assignment, disposition, due date</div>
+    <div class="ci">Provider badge — Bedrock/Vertex/OpenAI</div>
+  </div>
+  <div class="card">
+    <div class="ct">Insights dashboard (add)</div>
+    <div class="ci">Issue count trend over time per contract</div>
+    <div class="ci">Severity breakdown donut chart</div>
+    <div class="ci">Top 10 recurring issue categories</div>
+    <div class="ci">Resolution rate by assignee</div>
+    <div class="ci">Average time-to-resolution per severity</div>
+    <div class="ci">Supplier scorecard ranking table</div>
+    <div class="ci">QuickSight embedded for enterprise orgs</div>
+    <div class="ci">Export to PDF/Excel for management</div>
+  </div>
+  <div class="card">
+    <div class="ct">Contracts list (add)</div>
+    <div class="ci">All contracts — searchable by name/supplier/date</div>
+    <div class="ci">Status: pending / in review / resolved</div>
+    <div class="ci">Last audited date + open critical count</div>
+    <div class="ci">Bulk re-audit on doc version upload</div>
+    <div class="ci">Version diff view — Rev A vs Rev B</div>
+    <div class="ci">Filter by supplier, severity, date range</div>
+  </div>
+  <div class="card">
+    <div class="ct">Issue tracker (add)</div>
+    <div class="ci">Kanban — Open → In Progress → Resolved</div>
+    <div class="ci">Issue detail with source doc + page link</div>
+    <div class="ci">Comments thread + activity log</div>
+    <div class="ci">Due date, priority, owner assignment</div>
+    <div class="ci">Re-audit trigger on all criticals resolved</div>
+    <div class="ci">Jira / Linear webhook sync</div>
+    <div class="ci">Slack notify on assignment/status change</div>
+  </div>
+  <div class="card">
+    <div class="ct">Knowledge base editor (add — key differentiator)</div>
+    <div class="ci">Edit agent prompt docs in browser</div>
+    <div class="ci">Upload customer-specific specs + standards</div>
+    <div class="ci">Preview prompt changes on sample audit</div>
+    <div class="ci">Version history + rollback</div>
+    <div class="ci">Per-org KB vs global KB toggle</div>
+    <div class="ci">KB health — coverage, freshness, usage</div>
+  </div>
+  <div class="card">
+    <div class="ct">Settings + org management (add)</div>
+    <div class="ci">Team members — invite, roles (admin/reviewer)</div>
+    <div class="ci">Notification preferences — email, Slack, digest</div>
+    <div class="ci">API key management for ERP/PLM integrations</div>
+    <div class="ci">Billing — Bedrock cost per run, monthly total</div>
+    <div class="ci">Audit log — all actions by all org users</div>
+    <div class="ci">Data retention policy (30/90/365 days)</div>
+  </div>
+</div>
+<div class="hr"></div>
+<h3>Product enhancements</h3>
+<div class="g3">
+  <div class="ec"><span class="et bt">Retention</span><div class="etitle">Version diff audit</div><div class="edesc">Rev B vs Rev A — fixed, new, open issues highlighted. Saves hours on ECR reviews.</div></div>
+  <div class="ec"><span class="et bb">Intelligence</span><div class="etitle">Cross-contract patterns</div><div class="edesc">Bedrock finds recurring issues across all org contracts. Supplier intelligence no competitor can match.</div></div>
+  <div class="ec"><span class="et bp">Automation</span><div class="etitle">Scheduled re-audits</div><div class="edesc">EventBridge triggers re-audit on S3 upload. Delta view of changes. Zero manual effort.</div></div>
+  <div class="ec"><span class="et ba">AI</span><div class="etitle">Smart recommendations</div><div class="edesc">KB of past resolved issues → Claude suggests fix. One-click apply. Gets smarter over time.</div></div>
+  <div class="ec"><span class="et bc">Enterprise</span><div class="etitle">API access tier</div><div class="edesc">Call your API from ERP/PLM/QMS. Webhook on complete. Makes Centumake infrastructure.</div></div>
+  <div class="ec"><span class="et bg">Vertical</span><div class="etitle">AM-specific KB</div><div class="edesc">L-PBF, EBM, Ti-64 ELI rules. AS9100 AM addendum. Defensible AM product lane.</div></div>
+  <div class="ec"><span class="et bt">Compliance</span><div class="etitle">Audit trail export</div><div class="edesc">AS9100 format PDF/Excel. Customer-branded. Evidence package for NADCAP audits.</div></div>
+  <div class="ec"><span class="et bb">Collab</span><div class="etitle">Slack / Teams alerts</div><div class="edesc">Critical issues to channel. @mention on assign. Resolve from Slack via SNS webhook.</div></div>
+  <div class="ec"><span class="et bp">Analytics</span><div class="etitle">Supplier scorecard</div><div class="edesc">Issue count + resolution rate per supplier over time. Procurement uses for vendor qualification.</div></div>
+</div>
+<div class="hr"></div>
+<h3>Cost estimate — 50 full audits/month</h3>
+<table class="tbl">
+  <thead><tr><th>Service</th><th>Usage basis</th><th>Est. cost/month</th></tr></thead>
+  <tbody>
+    <tr><td>ECS Fargate</td><td>50 runs × 8 min × 0.5 vCPU + 1GB</td><td>~$2</td></tr>
+    <tr><td>Amazon Textract</td><td>300 pages × $0.0015/page</td><td>~$0.45</td></tr>
+    <tr><td>Bedrock Claude 3.5 Sonnet</td><td>50 runs × 9 agents × ~10k tokens avg</td><td>~$8</td></tr>
+    <tr><td>Bedrock Knowledge Base</td><td>Storage + query + OpenSearch Serverless</td><td>~$2</td></tr>
+    <tr><td>API Gateway + Lambda</td><td>Free tier at this volume</td><td>~$0</td></tr>
+    <tr><td>SQS + S3</td><td>Negligible at 50 jobs/month</td><td>~$0.50</td></tr>
+    <tr><td>DynamoDB</td><td>Free tier at this volume</td><td>~$0</td></tr>
+    <tr><td>RDS PostgreSQL t3.micro</td><td>Always-on smallest instance</td><td>~$15</td></tr>
+    <tr><td>CloudWatch + misc</td><td>Logs, metrics, alarms</td><td>~$2</td></tr>
+    <tr><td>Total</td><td></td><td>~$30/month</td></tr>
+  </tbody>
+</table>
+</div>
