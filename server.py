@@ -129,7 +129,7 @@ def get_result(run_id: str):
     result_path = RESULTS_DIR / f"{run_id}.json"
     if not result_path.exists():
         raise HTTPException(status_code=404, detail="Run not found")
-    return JSONResponse(json.loads(result_path.read_text()))
+    return JSONResponse(json.loads(result_path.read_text(encoding="utf-8")))
 
 
 # =============================================================
@@ -145,7 +145,7 @@ def list_audits():
         reverse=True
     )[:20]:
         try:
-            data = json.loads(f.read_text())
+            data = json.loads(f.read_text(encoding="utf-8"))
             runs.append({
                 "run_id":      data.get("run_id"),
                 "status":      data.get("status"),
@@ -307,4 +307,4 @@ def _run_audit_task(
 
 def _write_status(run_id: str, data: dict):
     path = RESULTS_DIR / f"{run_id}.json"
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
