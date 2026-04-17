@@ -24,7 +24,7 @@ steps:
       - '--platform'
       - 'managed'
       - '--allow-unauthenticated'
-      - '--update-secrets'
+      - '--set-secrets'
       - '/secrets/config.local.json=doc-audit-config:latest,/secrets/gcp_credentials.json=doc-audit-gcp-creds:latest'
 
 images:
