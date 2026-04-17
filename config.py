@@ -79,13 +79,13 @@ DOCAI_LOCATION = _cfg.get("DOCAI_LOCATION", "us")
 DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
 
 # credentials path from config, but allow Cloud Run secret mount override
-GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
+GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "/gcp/gcp_credentials.json")
 FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
 
 GCP_CREDENTIAL_CANDIDATES = [
-    Path("/gcp/gcp_credentials.json"),      # Cloud Run secret mount
-    Path(GCP_CREDENTIALS),                  # config value / local path
-    BASE_DIR / "gcp_credentials.json",      # local fallback
+    Path("/gcp/gcp_credentials.json"),     # Cloud Run secret mount
+    BASE_DIR / "gcp_credentials.json",     # local fallback
+    Path(GCP_CREDENTIALS),                 # config value / local path
 ]
 
 GCP_CREDENTIALS_PATH = first_existing(GCP_CREDENTIAL_CANDIDATES)
@@ -101,6 +101,7 @@ if GCP_CREDENTIALS_PATH is None:
     )
 
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = str(GCP_CREDENTIALS_PATH.resolve())
+GCP_CREDENTIALS = str(GCP_CREDENTIALS_PATH.resolve())
 
 # =============================================================
 # FILE ROUTING
