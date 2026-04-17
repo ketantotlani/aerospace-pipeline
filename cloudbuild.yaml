@@ -1,10 +1,32 @@
 steps:
+  # Build image
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'
       - '-t'
       - 'gcr.io/$PROJECT_ID/centumake-pipeline:$COMMIT_SHA'
       - '.'
+
+  # Push image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/centumake-pipeline:$COMMIT_SHA'
+
+  # 🚀 Deploy to Cloud Run (THIS IS WHAT YOU ARE MISSING)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'doc-audit'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/centumake-pipeline:$COMMIT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
 
 images:
   - 'gcr.io/$PROJECT_ID/centumake-pipeline:$COMMIT_SHA'
