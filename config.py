@@ -3,16 +3,32 @@ import json
 from pathlib import Path
 
 # =============================================================
-# LOCAL CONFIG LOADING
+# PATH HELPERS
 # =============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-LOCAL_CONFIG_PATH = BASE_DIR / "config.local.json"
 
-if not LOCAL_CONFIG_PATH.exists():
+def first_existing(paths: list[Path]) -> Path | None:
+    for p in paths:
+        if p.exists():
+            return p
+    return None
+
+# =============================================================
+# LOCAL CONFIG LOADING
+# =============================================================
+
+CONFIG_CANDIDATES = [
+    Path("/secrets/config.local.json"),   # Cloud Run secret mount
+    BASE_DIR / "config.local.json",       # local dev
+]
+
+LOCAL_CONFIG_PATH = first_existing(CONFIG_CANDIDATES)
+
+if LOCAL_CONFIG_PATH is None:
     raise FileNotFoundError(
-        f"Missing local config file: {LOCAL_CONFIG_PATH}\n"
-        "Create config.local.json from config.example.json."
+        "Missing local config file. Checked: "
+        + ", ".join(str(p) for p in CONFIG_CANDIDATES)
     )
 
 with open(LOCAL_CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -31,14 +47,14 @@ AUDIT_PROVIDER = os.environ.get(
 # AI MODELS
 # =============================================================
 
-VISION_MODEL = "gpt-4o"    # always GPT-4o for drawing vision extraction
+VISION_MODEL = "gpt-4o"
 
 if AUDIT_PROVIDER == "vertex":
     AUDIT_MODEL = "gemini-2.5-flash"
 elif AUDIT_PROVIDER == "claude":
-    AUDIT_MODEL = "claude-sonnet-4-6"   # Claude on Vertex AI
+    AUDIT_MODEL = "claude-sonnet-4-6"
 else:
-    AUDIT_MODEL = "gpt-4o"              # openai
+    AUDIT_MODEL = "gpt-4o"
 
 # =============================================================
 # API KEYS
@@ -46,7 +62,6 @@ else:
 
 OPENAI_API_KEY = _cfg.get("OPENAI_API_KEY", "")
 
-# OpenAI always needed for vision — regardless of audit provider
 if not OPENAI_API_KEY:
     raise ValueError(
         "OPENAI_API_KEY is missing in config.local.json — "
@@ -57,34 +72,47 @@ if not OPENAI_API_KEY:
 # GOOGLE VERTEX AI + DOCUMENT AI
 # =============================================================
 
-GCP_PROJECT     = _cfg.get("GCP_PROJECT", "")
-GCP_LOCATION    = _cfg.get("GCP_LOCATION", "us-central1")
-CLAUDE_LOCATION = _cfg.get("CLAUDE_LOCATION", "us-east5")  # Claude on Vertex needs us-east5
-DOCAI_LOCATION  = _cfg.get("DOCAI_LOCATION", "us")
-GCP_CREDENTIALS      = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
-FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
+GCP_PROJECT = _cfg.get("GCP_PROJECT", "")
+GCP_LOCATION = _cfg.get("GCP_LOCATION", "us-central1")
+CLAUDE_LOCATION = _cfg.get("CLAUDE_LOCATION", "us-east5")
+DOCAI_LOCATION = _cfg.get("DOCAI_LOCATION", "us")
 DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
+
+# credentials path from config, but allow Cloud Run secret mount override
+GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
+FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
+
+GCP_CREDENTIAL_CANDIDATES = [
+    Path("/secrets/gcp_credentials.json"),  # Cloud Run secret mount
+    Path(GCP_CREDENTIALS),                  # config value / local path
+    BASE_DIR / "gcp_credentials.json",      # local fallback
+]
+
+GCP_CREDENTIALS_PATH = first_existing(GCP_CREDENTIAL_CANDIDATES)
 
 if not GCP_PROJECT:
     raise ValueError("GCP_PROJECT is missing in config.local.json")
 if not DOCAI_PROCESSOR:
     raise ValueError("DOCAI_PROCESSOR is missing in config.local.json")
-if not GCP_CREDENTIALS:
-    raise ValueError("GCP_CREDENTIALS is missing in config.local.json")
+if GCP_CREDENTIALS_PATH is None:
+    raise FileNotFoundError(
+        "Missing GCP credentials file. Checked: "
+        + ", ".join(str(p) for p in GCP_CREDENTIAL_CANDIDATES)
+    )
 
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.abspath(GCP_CREDENTIALS)
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = str(GCP_CREDENTIALS_PATH.resolve())
 
 # =============================================================
 # FILE ROUTING
 # =============================================================
 
 DOC_TYPE_KEYWORDS = {
-    "drawing":       ["drawing", "drawings", "dwg", "stringer ass", "assembly drawing"],
-    "work_order":    ["work order", "work item", "router"],
-    "process_spec":  ["process control", "pcd", "machining", "drilling", "specification"],
-    "torque_chart":  ["torque", "btc", "bolt chart", "fastener chart"],
-    "stress_spec":   ["stress relief", "heat treatment", "sr2"],
-    "inspection":    ["inspection spec", "is2"],
+    "drawing": ["drawing", "drawings", "dwg", "stringer ass", "assembly drawing"],
+    "work_order": ["work order", "work item", "router"],
+    "process_spec": ["process control", "pcd", "machining", "drilling", "specification"],
+    "torque_chart": ["torque", "btc", "bolt chart", "fastener chart"],
+    "stress_spec": ["stress relief", "heat treatment", "sr2"],
+    "inspection": ["inspection spec", "is2"],
     "cleaning_spec": ["cleaning", "cs1"],
 }
 
@@ -93,4 +121,4 @@ DOC_TYPE_KEYWORDS = {
 # =============================================================
 
 OUTPUT_DIR = "./output_runs"
-DB_PATH    = "./doc_audit.db"
+DB_PATH = "./doc_audit.db"
