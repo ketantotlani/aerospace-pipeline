@@ -10,3 +10,4 @@ anthropic[vertex]>=0.40.0
 fastapi
 uvicorn
 python-multipart
+firebase-admin

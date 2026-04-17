@@ -61,7 +61,8 @@ GCP_PROJECT     = _cfg.get("GCP_PROJECT", "")
 GCP_LOCATION    = _cfg.get("GCP_LOCATION", "us-central1")
 CLAUDE_LOCATION = _cfg.get("CLAUDE_LOCATION", "us-east5")  # Claude on Vertex needs us-east5
 DOCAI_LOCATION  = _cfg.get("DOCAI_LOCATION", "us")
-GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
+GCP_CREDENTIALS      = _cfg.get("GCP_CREDENTIALS", "./gcp_credentials.json")
+FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
 DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
 
 if not GCP_PROJECT:

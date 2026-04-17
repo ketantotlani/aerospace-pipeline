@@ -1,5 +1,7 @@
 config.local.json
 gcp_credentials.json
+gcp_credentials_1.json
+centumake-firebase.json
 venv/
 output_runs/
 *.db
