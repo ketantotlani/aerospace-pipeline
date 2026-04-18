@@ -6,5 +6,6 @@
   "DOCAI_LOCATION": "us",
   "GCP_CREDENTIALS": "./gcp_credentials.json",
   "FIREBASE_CREDENTIALS": "./centumake-firebase.json",
+  "FIREBASE_WEB_API_KEY": "your-firebase-web-api-key",
   "DOCAI_PROCESSOR": "your-docai-processor-id"
 }

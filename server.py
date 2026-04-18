@@ -3,11 +3,14 @@ import uuid
 import json
 import shutil
 from pathlib import Path
-from fastapi import FastAPI, File, UploadFile, BackgroundTasks, HTTPException, Query
+from fastapi import FastAPI, File, UploadFile, BackgroundTasks, HTTPException, Query, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Doc Audit API")
+
+from auth_routes import router as auth_router, verify_token
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -80,7 +83,8 @@ async def submit_audit(
     background_tasks: BackgroundTasks,
     provider: str = Query(default="vertex", enum=["openai", "vertex", "claude"]),
     prompts:  str = Query(default="all"),
-    files:    list[UploadFile] = File(...)
+    files:    list[UploadFile] = File(...),
+    user:     dict = Depends(verify_token),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
@@ -125,7 +129,7 @@ async def submit_audit(
 # =============================================================
 
 @app.get("/audit/{run_id}")
-def get_result(run_id: str):
+def get_result(run_id: str, user: dict = Depends(verify_token)):
     result_path = RESULTS_DIR / f"{run_id}.json"
     if not result_path.exists():
         raise HTTPException(status_code=404, detail="Run not found")
@@ -137,7 +141,7 @@ def get_result(run_id: str):
 # =============================================================
 
 @app.get("/audits")
-def list_audits():
+def list_audits(user: dict = Depends(verify_token)):
     runs = []
     for f in sorted(
         RESULTS_DIR.glob("*.json"),

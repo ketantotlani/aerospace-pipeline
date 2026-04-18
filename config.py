@@ -80,7 +80,8 @@ DOCAI_PROCESSOR = _cfg.get("DOCAI_PROCESSOR", "")
 
 # credentials path from config, but allow Cloud Run secret mount override
 GCP_CREDENTIALS = _cfg.get("GCP_CREDENTIALS", "/gcp/gcp_credentials.json")
-FIREBASE_CREDENTIALS = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
+FIREBASE_CREDENTIALS  = _cfg.get("FIREBASE_CREDENTIALS", "./centumake-firebase.json")
+FIREBASE_WEB_API_KEY  = _cfg.get("FIREBASE_WEB_API_KEY", "")
 
 GCP_CREDENTIAL_CANDIDATES = [
     Path("/gcp/gcp_credentials.json"),     # Cloud Run secret mount
