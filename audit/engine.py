@@ -4,16 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 from audit.prompts import build_prompt
 
 executor  = ThreadPoolExecutor(max_workers=2)
-semaphore = None
-
-def _get_semaphore():
-    global semaphore
-    if semaphore is None:
-        from config import AUDIT_PROVIDER
-        # Claude on Vertex has strict rate limits — max 2 concurrent
-        limit = 2 if AUDIT_PROVIDER == "claude" else 4
-        semaphore = asyncio.Semaphore(limit)
-    return semaphore
 
 def _call_openai(prompt: str) -> str:
     from openai import OpenAI
@@ -30,9 +20,8 @@ def _call_openai(prompt: str) -> str:
 def _call_vertex(prompt: str) -> str:
     import vertexai
     from vertexai.generative_models import GenerativeModel
-    from config import GCP_PROJECT, GCP_LOCATION, GCP_CREDENTIALS, AUDIT_MODEL
+    from config import GCP_PROJECT, GCP_LOCATION, AUDIT_MODEL
 
-    os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.abspath(GCP_CREDENTIALS)
     vertexai.init(project=GCP_PROJECT, location=GCP_LOCATION)
     model = GenerativeModel(AUDIT_MODEL)
 
@@ -56,9 +45,7 @@ def _call_vertex(prompt: str) -> str:
 
 def _call_claude(prompt: str) -> str:
     import anthropic
-    from config import GCP_PROJECT, GCP_LOCATION, CLAUDE_LOCATION, GCP_CREDENTIALS, AUDIT_MODEL
-
-    os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.abspath(GCP_CREDENTIALS)
+    from config import GCP_PROJECT, GCP_LOCATION, CLAUDE_LOCATION, AUDIT_MODEL
 
     client = anthropic.AnthropicVertex(
         project_id=GCP_PROJECT,
@@ -95,8 +82,8 @@ def _get_max_attempts(provider: str) -> int:
         return 8
     return 5
 
-async def _run_agent(agent_num, prompt_text: str) -> dict:
-    async with _get_semaphore():
+async def _run_agent(agent_num, prompt_text: str, semaphore: asyncio.Semaphore) -> dict:
+    async with semaphore:
         from config import AUDIT_PROVIDER
         print(f"  [Agent {agent_num}] running...")
         loop        = asyncio.get_event_loop()
@@ -124,20 +111,22 @@ async def run_audit(context: str, doc_list: str, selected: list) -> dict:
     print(f"[Audit] Provider: {AUDIT_PROVIDER.upper()}")
     print(f"[Audit] Running agents {selected}...")
 
-    # For Claude — run sequentially to avoid rate limits
-    # For others — run in parallel
+    from config import AUDIT_PROVIDER as _provider
+    limit = 2 if _provider == "claude" else 4
+    sem = asyncio.Semaphore(limit)
+
     if AUDIT_PROVIDER == "claude":
         print("[Audit] Claude detected — running agents sequentially to avoid rate limits...")
         results = []
         for n in selected:
-            result = await _run_agent(n, build_prompt(n, context, doc_list))
+            result = await _run_agent(n, build_prompt(n, context, doc_list), sem)
             results.append(result)
             if n != selected[-1]:
                 print(f"[Audit] Waiting 30s before next agent...")
                 await asyncio.sleep(30)
     else:
         tasks   = [
-            _run_agent(n, build_prompt(n, context, doc_list))
+            _run_agent(n, build_prompt(n, context, doc_list), sem)
             for n in selected
         ]
         results = await asyncio.gather(*tasks)
@@ -155,7 +144,8 @@ async def run_audit(context: str, doc_list: str, selected: list) -> dict:
         print("[Audit] Running consolidation agent...")
         consolidation = await _run_agent(
             "C",
-            build_prompt("C", context, doc_list, findings_text)
+            build_prompt("C", context, doc_list, findings_text),
+            sem
         )
         consolidated = consolidation["raw"]
     elif len(non_null) == 1:
